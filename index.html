@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Tumor Board Simulation</title>
+
+  <style>
+    :root {
+      --red: #bf311a;
+      --red-dark: #8f2415;
+      --ink: #1f2937;
+      --muted: #5b6777;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --line: #d8dee8;
+      --blue: #1d4ed8;
+      --green: #047857;
+      --orange: #c2410c;
+      --purple: #6d28d9;
+      --radius: 18px;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(191, 49, 26, 0.12), transparent 34%),
+        linear-gradient(135deg, #f8fafc, #eef2f7);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .app {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 18px;
+      padding-bottom: 90px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--red), var(--red-dark));
+      color: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .topbar h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      letter-spacing: -0.04em;
+    }
+
+    .topbar p {
+      margin: 0;
+      font-size: 1rem;
+      opacity: 0.95;
+    }
+
+    .progress-wrap {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .step-text {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--red);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .page {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.18s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+    }
+
+    .label {
+      display: inline-block;
+      background: #fff1ed;
+      color: var(--red-dark);
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      padding: 7px 11px;
+      margin-bottom: 10px;
+    }
+
+    .callout {
+      border-radius: 14px;
+      padding: 14px 15px;
+      margin: 14px 0;
+      border-left: 5px solid;
+    }
+
+    .callout.info {
+      background: #eff6ff;
+      border-color: var(--blue);
+    }
+
+    .callout.warning {
+      background: #fff7ed;
+      border-color: var(--orange);
+    }
+
+    .callout.success {
+      background: #ecfdf5;
+      border-color: var(--green);
+    }
+
+    .mini-card {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .patient-card {
+      border: 2px solid #fecaca;
+      border-radius: 18px;
+      overflow: hidden;
+      margin: 14px 0;
+      background: #fffafa;
+    }
+
+    .patient-header {
+      background: #991b1b;
+      color: white;
+      padding: 16px;
+    }
+
+    .patient-header h3 {
+      margin: 0;
+      color: white;
+    }
+
+    .patient-body {
+      padding: 15px;
+    }
+
+    .data-box {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      margin: 10px 0;
+    }
+
+    .data-box strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .tag {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    label {
+      display: block;
+      font-weight: 900;
+      margin: 16px 0 6px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #bcccdc;
+      border-radius: 13px;
+      padding: 13px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: white;
+    }
+
+    textarea {
+      min-height: 115px;
+      resize: vertical;
+    }
+
+    .short-area {
+      min-height: 80px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 17px;
+      font-size: 0.97rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--ink);
+    }
+
+    .btn-blue {
+      background: var(--blue);
+      color: white;
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: white;
+    }
+
+    .btn-purple {
+      background: var(--purple);
+      color: white;
+    }
+
+    .output {
+      width: 100%;
+      min-height: 280px;
+      background: #0f172a;
+      color: #e5e7eb;
+      border: 0;
+      border-radius: 16px;
+      padding: 15px;
+      font-family: Consolas, Monaco, monospace;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin: 10px 0;
+      background: white;
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 14px 15px;
+      font-weight: 900;
+      background: #f8fafc;
+    }
+
+    details div {
+      padding: 0 15px 15px;
+    }
+
+    .treatment {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px;
+      margin: 10px 0;
+      background: #ffffff;
+    }
+
+    .treatment h4 {
+      margin: 0 0 8px;
+      color: var(--red-dark);
+    }
+
+    .sticky-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      padding: 10px 12px;
+      z-index: 999;
+    }
+
+    .sticky-inner {
+      max-width: 850px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sticky-inner button {
+      flex: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .checklist li {
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 12px;
+        padding-bottom: 92px;
+      }
+
+      .topbar {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      .page {
+        padding: 18px;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .sticky-inner button {
+        width: auto;
+      }
+
+      .step-text {
+        flex-direction: column;
+        gap: 2px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>Virtual Tumor Board</h1>
+      <p>Step-by-step patient simulation for Chapter 8: Cell Cycle Control, Cancer, and Cancer-Cell Characteristics.</p>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="step-text">
+        <span id="stepLabel">Step 1 of 7</span>
+        <span id="stepTitle">Overview</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- PAGE 1 -->
+    <section class="page active" id="page0">
+      <span class="label">Step 1</span>
+      <h2>Overview: What You Are Doing</h2>
+
+      <p>
+        You will act as a member of a virtual tumor board. Your job is to analyze one simulated patient file and explain how normal cell cycle regulation failed.
+      </p>
+
+      <div class="callout warning">
+        <strong>Important:</strong> This is a biology learning simulation, not a real medical diagnosis. Focus on Chapter 8 concepts.
+      </div>
+
+      <div class="mini-card">
+        <h3>Your final discussion post will include:</h3>
+        <ol>
+          <li>A short video or audio diagnostic pitch recorded with Kaltura/MyMedia in Canvas.</li>
+          <li>Two peer consultation notes recommending treatment mechanisms for classmates’ cases.</li>
+        </ol>
+      </div>
+
+      <details>
+        <summary>Target concepts</summary>
+        <div>
+          <ul>
+            <li>Cell cycle checkpoints</li>
+            <li>Internal and external signals</li>
+            <li>Proto-oncogenes and tumor suppressor genes</li>
+            <li>Apoptosis</li>
+            <li>Telomerase</li>
+            <li>Chromosomal rearrangements</li>
+            <li>Characteristics of cancer cells</li>
+            <li>Treatment mechanisms</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- PAGE 2 -->
+    <section class="page" id="page1">
+      <span class="label">Step 2</span>
+      <h2>Generate Your Patient File</h2>
+
+      <p>
+        Enter your name and a two-digit code. This creates your unique patient simulation. Use the same name and code if you return to the app later.
+      </p>
+
+      <label for="studentName">Student name</label>
+      <input id="studentName" type="text" placeholder="Example: Alex Rivera" />
+
+      <label for="studentCode">Two-digit code</label>
+      <input id="studentCode" type="text" inputmode="numeric" maxlength="2" placeholder="Example: 27" />
+
+      <div class="button-row">
+        <button class="btn-primary" onclick="generatePatient()">Generate My Patient</button>
+      </div>
+
+      <div id="caseConfirmation" class="callout success hidden"></div>
+    </section>
+
+    <!-- PAGE 3 -->
+    <section class="page" id="page2">
+      <span class="label">Step 3</span>
+      <h2>Review Your Patient File</h2>
+
+      <p>
+        Read your patient file carefully. Your video should explain what went wrong biologically, not just repeat the file.
+      </p>
+
+      <div id="patientDisplay"></div>
+
+      <div class="callout info">
+        <strong>Think:</strong> Which part of cell cycle control failed? Was it a checkpoint, growth signal, apoptosis pathway, telomerase issue, or chromosome problem?
+      </div>
+    </section>
+
+    <!-- PAGE 4 -->
+    <section class="page" id="page3">
+      <span class="label">Step 4</span>
+      <h2>Build Your Diagnostic Reasoning</h2>
+
+      <p>
+        Answer these prompts in short notes. These notes will become your video planning outline.
+      </p>
+
+      <label for="mainProblem">1. What is the main cell cycle control problem?</label>
+      <textarea id="mainProblem" class="short-area" placeholder="Example: The cell is not stopping at the G1 checkpoint even though DNA damage is present."></textarea>
+
+      <label for="caseEvidence">2. What evidence from the patient file supports this?</label>
+      <textarea id="caseEvidence" placeholder="Use at least two details from the biopsy, genetic report, lifestyle history, or cell cycle clue."></textarea>
+
+      <label for="geneProcess">3. Which gene or process is most important?</label>
+      <select id="geneProcess">
+        <option value="">Choose one...</option>
+        <option>Proto-oncogene</option>
+        <option>Tumor suppressor gene</option>
+        <option>Apoptosis failure</option>
+        <option>Telomerase activity</option>
+        <option>Chromosomal rearrangement</option>
+        <option>Spindle / mitosis checkpoint problem</option>
+        <option>External growth signal problem</option>
+      </select>
+
+      <label for="biologyExplain">4. How does this allow cells to keep dividing or surviving?</label>
+      <textarea id="biologyExplain" placeholder="Connect your case to checkpoints, mitosis, apoptosis, telomerase, growth signals, or chromosome changes."></textarea>
+
+      <label for="tumorTraits">5. Which cancer-cell characteristics are shown?</label>
+      <textarea id="tumorTraits" placeholder="Examples: rapid division, abnormal nuclei, ignoring stop signals, avoiding apoptosis, continued division, chromosome abnormalities."></textarea>
+
+      <label for="vocabulary">6. List at least five Chapter 8 vocabulary terms you will use.</label>
+      <textarea id="vocabulary" class="short-area" placeholder="Example: G1 checkpoint, tumor suppressor gene, apoptosis, mutation, telomerase"></textarea>
+    </section>
+
+    <!-- PAGE 5 -->
+    <section class="page" id="page4">
+      <span class="label">Step 5</span>
+      <h2>Create Your Video Handoff Outline</h2>
+
+      <p>
+        Select the button below to organize your notes into a video planning outline. Use this to guide your recording, but speak naturally.
+      </p>
+
+      <label for="closingLine">Write one closing sentence for your diagnostic pitch.</label>
+      <textarea id="closingLine" class="short-area" placeholder="Example: Overall, this case shows how failure of normal cell cycle control can allow abnormal cells to survive and divide."></textarea>
+
+      <div class="button-row">
+        <button class="btn-blue" onclick="buildHandoff()">Create My Outline</button>
+        <button class="btn-green" onclick="copyText('handoffOutput')">Copy Outline</button>
+        <button class="btn-purple" onclick="downloadText('handoffOutput', 'tumor-board-handoff-outline.txt')">Download Outline</button>
+      </div>
+
+      <label for="handoffOutput">Your handoff outline</label>
+      <textarea id="handoffOutput" class="output" readonly placeholder="Your outline will appear here."></textarea>
+    </section>
+
+    <!-- PAGE 6 -->
+    <section class="page" id="page5">
+      <span class="label">Step 6</span>
+      <h2>Record Your Video in Kaltura/MyMedia</h2>
+
+      <p>
+        Use the MyMedia menu link in Canvas to record or upload your diagnostic pitch.
+      </p>
+
+      <div class="mini-card">
+        <h3>Recording steps</h3>
+        <ol>
+          <li>Open your Canvas course.</li>
+          <li>Select <strong>MyMedia</strong> or <strong>My Media</strong> from the course menu.</li>
+          <li>Select <strong>Add New</strong>.</li>
+          <li>Choose the recording or upload option your instructor recommends.</li>
+          <li>Record your 2-minute diagnostic handoff.</li>
+          <li>Save and upload your recording to MyMedia.</li>
+          <li>Return to the discussion.</li>
+          <li>Embed or attach your video in your discussion post.</li>
+        </ol>
+      </div>
+
+      <div class="callout warning">
+        <strong>Before posting:</strong> Play your video back to make sure the sound works and your case explanation is clear.
+      </div>
+
+      <details>
+        <summary>2-minute video checklist</summary>
+        <div>
+          <ul class="checklist">
+            <li>I identified my patient file.</li>
+            <li>I explained the main cell cycle failure.</li>
+            <li>I used evidence from the patient file.</li>
+            <li>I connected the gene/process to cancer-cell behavior.</li>
+            <li>I used at least five Chapter 8 terms.</li>
+            <li>I stayed close to 2 minutes.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- PAGE 7 -->
+    <section class="page" id="page6">
+      <span class="label">Step 7</span>
+      <h2>Peer Treatment Consultation Notes</h2>
+
+      <p>
+        After classmates post their diagnostic videos, choose two peers and write a consultation note for each one.
+      </p>
+
+      <details open>
+        <summary>Treatment option menu</summary>
+        <div>
+          <div class="treatment">
+            <h4>Option 1: Taxane-Based Chemotherapy</h4>
+            <p><strong>Mechanism:</strong> Stabilizes microtubules and disrupts normal spindle function during mitosis.</p>
+            <p><strong>Best fit:</strong> Rapid mitosis, many dividing cells, or spindle/mitosis-related problems.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 2: BH3 Mimetics</h4>
+            <p><strong>Mechanism:</strong> Inhibits anti-apoptotic BCL-2 proteins, allowing damaged cells to trigger apoptosis.</p>
+            <p><strong>Best fit:</strong> High BCL-2, low apoptosis, or damaged cells surviving when they should die.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 3: Telomerase Inhibitor Agents</h4>
+            <p><strong>Mechanism:</strong> Blocks telomerase from maintaining chromosome ends.</p>
+            <p><strong>Best fit:</strong> Very high telomerase activity or cells avoiding the normal division limit.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 4: Radiation Therapy</h4>
+            <p><strong>Mechanism:</strong> Damages DNA in cancer cells.</p>
+            <p><strong>Best fit:</strong> DNA damage vulnerability or localized tumor growth.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 5: Targeted Growth-Signal Therapy</h4>
+            <p><strong>Mechanism:</strong> Blocks overactive growth signaling from an abnormal proto-oncogene.</p>
+            <p><strong>Best fit:</strong> Overactive HER2 or similar growth-signal pathway.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 6: Immunotherapy</h4>
+            <p><strong>Mechanism:</strong> Helps the immune system recognize or attack cancer cells.</p>
+            <p><strong>Best fit:</strong> Tumors with many mutations or abnormal cells avoiding immune detection.</p>
+          </div>
+
+          <div class="treatment">
+            <h4>Option 7: Cell Cycle Inhibitor</h4>
+            <p><strong>Mechanism:</strong> Slows movement through key parts of the cell cycle, especially G1 into S phase.</p>
+            <p><strong>Best fit:</strong> Failed cell cycle brakes or cells entering DNA replication too easily.</p>
+          </div>
+        </div>
+      </details>
+
+      <label for="peerCase">Patient file reviewed</label>
+      <input id="peerCase" type="text" placeholder="Example: Patient File C: Apoptosis Escape" />
+
+      <label for="peerEvidence">Evidence from peer’s case</label>
+      <textarea id="peerEvidence" placeholder="Use at least two details from your peer’s video or patient file."></textarea>
+
+      <label for="treatmentChoice">Recommended treatment mechanism</label>
+      <select id="treatmentChoice">
+        <option value="">Choose one...</option>
+        <option>Option 1: Taxane-Based Chemotherapy</option>
+        <option>Option 2: BH3 Mimetics</option>
+        <option>Option 3: Telomerase Inhibitor Agents</option>
+        <option>Option 4: Radiation Therapy</option>
+        <option>Option 5: Targeted Growth-Signal Therapy</option>
+        <option>Option 6: Immunotherapy</option>
+        <option>Option 7: Cell Cycle Inhibitor</option>
+      </select>
+
+      <label for="treatmentReason">Why does this treatment fit?</label>
+      <textarea id="treatmentReason" placeholder="Explain how the treatment could slow division, trigger apoptosis, damage DNA, limit telomerase, or reduce cancer-cell survival."></textarea>
+
+      <label for="boardQuestion">Tumor board follow-up question</label>
+      <textarea id="boardQuestion" class="short-area" placeholder="Ask one thoughtful follow-up question."></textarea>
+
+      <div class="button-row">
+        <button class="btn-blue" onclick="buildConsultNote()">Create Consultation Note</button>
+        <button class="btn-green" onclick="copyText('consultOutput')">Copy Note</button>
+      </div>
+
+      <label for="consultOutput">Your consultation note</label>
+      <textarea id="consultOutput" class="output" readonly placeholder="Your consultation note will appear here."></textarea>
+    </section>
+  </div>
+
+  <nav class="sticky-nav">
+    <div class="sticky-inner">
+      <button class="btn-secondary" id="backBtn" onclick="previousPage()">Back</button>
+      <button class="btn-primary" id="nextBtn" onclick="nextPage()">Next</button>
+    </div>
+  </nav>
+
+  <script>
+    const pageTitles = [
+      "Overview",
+      "Generate Patient",
+      "Review Patient File",
+      "Diagnostic Reasoning",
+      "Video Outline",
+      "Kaltura/MyMedia",
+      "Peer Consultation"
+    ];
+
+    let currentPage = 0;
+    let activePatient = null;
+
+    const patientCases = [
+      {
+        title: "Patient File A: Checkpoint Failure After DNA Damage",
+        lifestyle: "Works outdoors frequently and reports many severe sunburns earlier in life.",
+        biopsy: "Many cells show enlarged nuclei, abnormal chromosome appearance, and high numbers of cells in mitosis.",
+        genetic: [
+          "p53 tumor suppressor gene: loss-of-function mutation",
+          "Telomerase activity: mildly increased",
+          "Apoptosis markers: low"
+        ],
+        clue: "Cells continue past the G1 checkpoint even when DNA damage is present.",
+        findings: ["DNA damage", "G1 checkpoint failure", "Low apoptosis", "Abnormal chromosomes"]
+      },
+      {
+        title: "Patient File B: Overactive Growth Signal",
+        lifestyle: "No major lifestyle risk factor identified in this file.",
+        biopsy: "Tumor cells are tightly packed, dividing rapidly, and responding strongly to growth signals.",
+        genetic: [
+          "HER2 proto-oncogene: amplified",
+          "p53 tumor suppressor gene: normal",
+          "Telomerase activity: moderate"
+        ],
+        clue: "Cells enter the cell cycle even when normal external growth signals should be limited.",
+        findings: ["Proto-oncogene amplification", "Rapid division", "External signal problem", "Crowded cell growth"]
+      },
+      {
+        title: "Patient File C: Apoptosis Escape",
+        lifestyle: "No major environmental exposure identified in this file.",
+        biopsy: "Many abnormal cells survive despite severe internal damage. Few cells show programmed cell death.",
+        genetic: [
+          "BCL-2 protein: overproduced",
+          "p53 tumor suppressor gene: normal",
+          "Apoptosis markers: very low"
+        ],
+        clue: "Cells that should self-destruct are surviving.",
+        findings: ["Apoptosis failure", "High BCL-2", "Low programmed cell death", "Survival of damaged cells"]
+      },
+      {
+        title: "Patient File D: Cellular Immortality Pattern",
+        lifestyle: "Family history includes several cancers diagnosed later in life.",
+        biopsy: "Tumor cells have divided many times but still show strong survival and continued growth.",
+        genetic: [
+          "Telomerase activity: very high",
+          "p53 tumor suppressor gene: normal",
+          "Apoptosis markers: moderate"
+        ],
+        clue: "Cells are avoiding the usual division limit.",
+        findings: ["High telomerase", "Continued division", "Chromosome-end maintenance", "Cellular immortality pattern"]
+      },
+      {
+        title: "Patient File E: Chromosomal Rearrangement",
+        lifestyle: "No major lifestyle risk factor identified in this file.",
+        biopsy: "Cells show abnormal chromosomes and unusually rapid production of new abnormal cells.",
+        genetic: [
+          "Chromosomal translocation detected",
+          "Growth-control gene placed near an overactive promoter",
+          "Telomerase activity: moderate"
+        ],
+        clue: "A rearranged chromosome causes constant cell-division signaling.",
+        findings: ["Chromosomal translocation", "Abnormal gene regulation", "Rapid division", "Abnormal chromosomes"]
+      },
+      {
+        title: "Patient File F: Failed Cell Cycle Brake",
+        lifestyle: "Reports long-term exposure to tobacco smoke.",
+        biopsy: "Cells divide despite crowding and show reduced response to normal stop signals.",
+        genetic: [
+          "Rb tumor suppressor pathway: inactive",
+          "p53 tumor suppressor gene: partially functional",
+          "Apoptosis markers: moderate"
+        ],
+        clue: "Cells pass from G1 into S phase too easily.",
+        findings: ["Failed G1/S brake", "Tumor suppressor pathway problem", "Reduced stop signals", "Crowded growth"]
+      },
+      {
+        title: "Patient File G: Mitosis Control Problem",
+        lifestyle: "No major lifestyle risk factor identified in this file.",
+        biopsy: "Cells show many mitotic figures and unequal chromosome distribution after division.",
+        genetic: [
+          "Spindle checkpoint protein: reduced function",
+          "p53 tumor suppressor gene: normal",
+          "Telomerase activity: moderate"
+        ],
+        clue: "Cells continue through mitosis even when chromosomes are not properly attached to spindle fibers.",
+        findings: ["M checkpoint problem", "Spindle attachment issue", "Unequal chromosome distribution", "Mitosis error"]
+      },
+      {
+        title: "Patient File H: Multiple-Hit Cancer Pattern",
+        lifestyle: "Reports long-term exposure to tobacco smoke and limited physical activity.",
+        biopsy: "Tumor cells show abnormal nuclei, rapid division, low apoptosis, and reduced response to stop signals.",
+        genetic: [
+          "p53 tumor suppressor gene: loss-of-function mutation",
+          "Growth signaling pathway: overactive",
+          "Telomerase activity: high"
+        ],
+        clue: "Several control systems have failed at the same time.",
+        findings: ["Tumor suppressor mutation", "Overactive growth signaling", "High telomerase", "Low apoptosis"]
+      }
+    ];
+
+    function showPage(index) {
+      const pages = document.querySelectorAll(".page");
+      pages.forEach(page => page.classList.remove("active"));
+
+      currentPage = Math.max(0, Math.min(index, pages.length - 1));
+      document.getElementById("page" + currentPage).classList.add("active");
+
+      document.getElementById("stepLabel").textContent = "Step " + (currentPage + 1) + " of " + pages.length;
+      document.getElementById("stepTitle").textContent = pageTitles[currentPage];
+      document.getElementById("progressFill").style.width = ((currentPage + 1) / pages.length * 100) + "%";
+
+      document.getElementById("backBtn").disabled = currentPage === 0;
+      document.getElementById("nextBtn").textContent = currentPage === pages.length - 1 ? "Finish" : "Next";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function nextPage() {
+      if (currentPage === 1 && !activePatient) {
+        alert("Please generate your patient file before moving forward.");
+        return;
+      }
+
+      if (currentPage < document.querySelectorAll(".page").length - 1) {
+        showPage(currentPage + 1);
+      } else {
+        alert("You’re at the final step. Copy your consultation note if you created one, then return to Canvas to complete your discussion work.");
+      }
+    }
+
+    function previousPage() {
+      if (currentPage > 0) {
+        showPage(currentPage - 1);
+      }
+    }
+
+    function simpleHash(text) {
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = ((hash << 5) - hash) + text.charCodeAt(i);
+        hash |= 0;
+      }
+      return Math.abs(hash);
+    }
+
+    function generatePatient() {
+      const name = document.getElementById("studentName").value.trim();
+      const code = document.getElementById("studentCode").value.trim();
+
+      if (!name || !code) {
+        alert("Please enter your name and a two-digit code.");
+        return;
+      }
+
+      if (!/^[0-9]{2}$/.test(code)) {
+        alert("Please enter exactly two digits for your code, such as 04, 18, or 72.");
+        return;
+      }
+
+      const hash = simpleHash(name.toLowerCase() + "-" + code);
+      activePatient = patientCases[hash % patientCases.length];
+
+      document.getElementById("caseConfirmation").classList.remove("hidden");
+      document.getElementById("caseConfirmation").innerHTML =
+        "<strong>Patient file generated:</strong><br>" +
+        escapeHTML(activePatient.title) +
+        "<br><br>Select <strong>Next</strong> to review your patient file.";
+
+      renderPatient();
+    }
+
+    function renderPatient() {
+      if (!activePatient) return;
+
+      const name = document.getElementById("studentName").value.trim();
+      const code = document.getElementById("studentCode").value.trim();
+
+      document.getElementById("patientDisplay").innerHTML = `
+        <div class="patient-card">
+          <div class="patient-header">
+            <h3>${activePatient.title}</h3>
+            <p style="margin:6px 0 0;">Assigned to: ${escapeHTML(name)} | Simulation Code: ${escapeHTML(code)}</p>
+          </div>
+
+          <div class="patient-body">
+            <div class="data-box">
+              <strong>Lifestyle History</strong>
+              ${activePatient.lifestyle}
+            </div>
+
+            <div class="data-box">
+              <strong>Biopsy Findings</strong>
+              ${activePatient.biopsy}
+            </div>
+
+            <div class="data-box">
+              <strong>Genetic Sequencing Report</strong>
+              <ul>
+                ${activePatient.genetic.map(item => `<li>${item}</li>`).join("")}
+              </ul>
+            </div>
+
+            <div class="data-box">
+              <strong>Cell Cycle Clue</strong>
+              ${activePatient.clue}
+            </div>
+
+            <h3>Data Tags</h3>
+            <div class="tag-list">
+              ${activePatient.findings.map(item => `<span class="tag">${item}</span>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildHandoff() {
+      if (!activePatient) {
+        alert("Please generate your patient file first.");
+        return;
+      }
+
+      const name = document.getElementById("studentName").value.trim();
+      const code = document.getElementById("studentCode").value.trim();
+
+      const mainProblem = document.getElementById("mainProblem").value.trim();
+      const caseEvidence = document.getElementById("caseEvidence").value.trim();
+      const geneProcess = document.getElementById("geneProcess").value.trim();
+      const biologyExplain = document.getElementById("biologyExplain").value.trim();
+      const tumorTraits = document.getElementById("tumorTraits").value.trim();
+      const vocabulary = document.getElementById("vocabulary").value.trim();
+      const closingLine = document.getElementById("closingLine").value.trim();
+
+      const output =
+`VIRTUAL TUMOR BOARD HANDOFF OUTLINE
+
+Student:
+${name}
+
+Simulation Code:
+${code}
+
+Assigned Patient File:
+${activePatient.title}
+
+Opening:
+Today I am presenting ${activePatient.title}. This simulated case focuses on how cell cycle regulation can fail during cancer development.
+
+1. Main Cell Cycle Control Problem:
+${mainProblem || "[Add your explanation here.]"}
+
+2. Evidence From the Patient File:
+${caseEvidence || "[Add at least two specific pieces of evidence from the patient file.]"}
+
+Patient-file details to consider:
+- Lifestyle history: ${activePatient.lifestyle}
+- Biopsy findings: ${activePatient.biopsy}
+- Genetic report: ${activePatient.genetic.join("; ")}
+- Cell cycle clue: ${activePatient.clue}
+
+3. Gene or Cell Process Involved:
+${geneProcess || "[Choose and explain the gene or cell process involved.]"}
+
+4. Biology Explanation:
+${biologyExplain || "[Explain how this problem affects checkpoints, mitosis, apoptosis, telomerase, growth signaling, or chromosome regulation.]"}
+
+5. Cancer-Cell Characteristics:
+${tumorTraits || "[Identify the cancer-cell characteristics shown in this case.]"}
+
+6. Chapter 8 Vocabulary I Plan to Use:
+${vocabulary || "[List at least five Chapter 8 terms.]"}
+
+Closing:
+${closingLine || "[Write a final sentence connecting this case to cancer development.]"}
+
+Reminder:
+Use this as a planning guide for your 2-minute video/audio handoff. Do not just read the outline word-for-word. Explain the biology in your own voice.`;
+
+      document.getElementById("handoffOutput").value = output;
+    }
+
+    function buildConsultNote() {
+      const peerCase = document.getElementById("peerCase").value.trim();
+      const peerEvidence = document.getElementById("peerEvidence").value.trim();
+      const treatmentChoice = document.getElementById("treatmentChoice").value.trim();
+      const treatmentReason = document.getElementById("treatmentReason").value.trim();
+      const boardQuestion = document.getElementById("boardQuestion").value.trim();
+
+      const output =
+`TUMOR BOARD CONSULTATION NOTE
+
+Patient File Reviewed:
+${peerCase || "[Identify your peer's patient file.]"}
+
+Recommended Treatment Option:
+${treatmentChoice || "[Choose one treatment option from the menu.]"}
+
+Evidence From Peer’s Case:
+${peerEvidence || "[Use at least two specific details from your peer's case or video.]"}
+
+Cell Cycle Connection:
+${treatmentReason || "[Explain how this treatment mechanism connects to the faulty cell cycle, apoptosis, mitosis, telomerase, DNA damage, or cancer-cell survival.]"}
+
+Tumor Board Follow-Up Question:
+${boardQuestion || "[Ask one thoughtful follow-up question.]"}
+
+Reminder:
+Your consultation note should be specific to your peer's case. Avoid generic replies such as “great job” or “chemotherapy kills cancer cells.”`;
+
+      document.getElementById("consultOutput").value = output;
+    }
+
+    function copyText(id) {
+      const box = document.getElementById(id);
+
+      if (!box.value.trim()) {
+        alert("There is nothing to copy yet.");
+        return;
+      }
+
+      box.focus();
+      box.select();
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(box.value)
+          .then(() => alert("Copied!"))
+          .catch(() => {
+            document.execCommand("copy");
+            alert("Copied!");
+          });
+      } else {
+        document.execCommand("copy");
+        alert("Copied!");
+      }
+    }
+
+    function downloadText(id, filename) {
+      const text = document.getElementById(id).value;
+
+      if (!text.trim()) {
+        alert("There is nothing to download yet.");
+        return;
+      }
+
+      const blob = new Blob([text], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, function(match) {
+        const map = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;"
+        };
+        return map[match];
+      });
+    }
+
+    showPage(0);
+  </script>
+</body>
+</html>
